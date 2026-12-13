@@ -1,0 +1,9 @@
+# JSON adapter: queue lives in .modelwatch/router.json; smoke-test
+# candidates directly against OpenRouter (OPENROUTER_API_KEY env var).
+adapter: json
+primary_target: free-fallback
+strong_target: hard
+allow_list_key: null
+smoke_base_url: https://openrouter.ai/api
+smoke_api_key_env: OPENROUTER_API_KEY
+state_dir: .modelwatch

@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install (with YAML support for the config example check)
+        run: pip install .[yaml]
+      - name: Unit tests (mock catalog/router; no network, no secrets)
+        run: python -m unittest discover -s tests -v
+      - name: Config example parses
+        run: python -c "from modelwatch import load_cfg; load_cfg('config.example.yaml'); load_cfg('examples/omniroute.yaml'); load_cfg('examples/litellm.yaml')"

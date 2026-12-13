@@ -1,0 +1,11 @@
+# OmniRoute adapter: targets are combo names. Set allow_list_key to the
+# router key whose allow list gates candidates; auto_allowlist is opt-in.
+adapter: omniroute
+primary_target: free-fallback
+strong_target: hard
+allow_list_key: free-key
+auto_allowlist: false
+max_allowlist_per_run: 6
+omniroute_base_url: http://127.0.0.1:20128
+omniroute_api_key_env: OMNIROUTE_API_KEY
+state_dir: .modelwatch

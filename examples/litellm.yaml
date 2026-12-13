@@ -1,0 +1,13 @@
+# LiteLLM adapter: targets are model_name groups in your LiteLLM proxy.
+# LITELLM_API_KEY must be a master/admin key (for /model/new, /model/delete).
+# Smoke calls go straight to OpenRouter so each candidate is tested before
+# it joins a group.
+adapter: litellm
+primary_target: free-fallback
+strong_target: hard
+allow_list_key: null
+litellm_base_url: http://127.0.0.1:4000
+litellm_api_key_env: LITELLM_API_KEY
+smoke_base_url: https://openrouter.ai/api
+smoke_api_key_env: OPENROUTER_API_KEY
+state_dir: .modelwatch

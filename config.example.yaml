@@ -1,0 +1,51 @@
+# openrouter-modelwatch configuration. Copy to modelwatch.yaml and edit.
+# Dry-run is the default; mutations happen only with `modelwatch --apply`.
+
+enabled: true
+catalog_url: https://openrouter.ai/api/v1/models
+
+# Router adapter: json | litellm | omniroute
+adapter: json
+
+# Target queues in your router. Passing models are appended to the end of
+# primary_target always, and to strong_target only when they are strong
+# reasoning models. Set strong_target: null to disable the second queue.
+primary_target: free-fallback
+strong_target: hard
+
+# Name of the router API key whose model allow list gates candidates
+# (omniroute/json adapters). null = your router has no allow list.
+allow_list_key: null
+# Opt-in: modelwatch adds zero-priced candidates to the allow list itself
+# (price re-verified, capped per run, union-only). Rollback = false.
+auto_allowlist: false
+max_allowlist_per_run: 6
+
+provider: openrouter        # router-side provider prefix: openrouter/<model id>
+min_context: 32768
+max_added_per_target: 6     # watch-added legs per queue, so an all-down chain stays short
+remove_after_fail_days: 3
+smoke: {min_pass: 2, max_median_s: 30, timeout_s: 60, max_tokens: 400}
+strong: {min_params_b: 100, min_context: 0}   # strong = reasoning + (stealth or >=100B)
+require_tools: true         # catalog must list tools support
+min_params_b: 8             # skip models whose id names a size under 8B
+skip: [openrouter/auto, openrouter/free]
+state_dir: .modelwatch      # watched.json, ledger.jsonl, last_run.json, backups
+
+# Optional notifications: POST {"text": ...} to the URL in this env var.
+# Unset env var = silent.
+webhook_url_env: MODELWATCH_WEBHOOK_URL
+
+# --- json adapter ---
+# json_path: .modelwatch/router.json
+smoke_base_url: https://openrouter.ai/api
+smoke_api_key_env: OPENROUTER_API_KEY
+
+# --- litellm adapter ---
+# litellm_base_url: http://127.0.0.1:4000
+# litellm_api_key_env: LITELLM_API_KEY   # master/admin key for /model/new
+
+# --- omniroute adapter ---
+# omniroute_base_url: http://127.0.0.1:20128
+# omniroute_api_key_env: OMNIROUTE_API_KEY
+# smoke_require_provider_header: true    # no x-omniroute-provider = not the router

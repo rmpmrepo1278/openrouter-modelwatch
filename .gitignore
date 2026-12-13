@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.modelwatch/
+modelwatch.yaml
+*.egg-info/
+dist/
+build/
