@@ -55,6 +55,11 @@ SMOKE = [
     ("Reply with exactly the word: READY", re.compile(r"\bready\b", re.I)),
     ("What is 17 + 25? Answer with the number only.", re.compile(r"\b42\b")),
     ("Name the capital of France in one word.", re.compile(r"\bparis\b", re.I)),
+    # Planner-shaped smoke: small prompts pass legs that fail real agent turns
+    # (long context, structured output). Require a numbered plan + verdict.
+    ("Plan in exactly 3 numbered steps: audit 38 scheduled jobs for silent failures, "
+     "verify from actual records not memory, end with the top fix. Then one line starting with Verdict:",
+     re.compile(r"1\..*2\..*3\..*verdict", re.I | re.S)),
 ]
 STEALTH_RX = re.compile(r"\b(stealth|cloaked)\b", re.I)
 
