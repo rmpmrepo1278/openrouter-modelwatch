@@ -75,17 +75,47 @@ def make_send(cfg, base_url, api_key_env, transport=None, extra_headers=None,
     return send
 
 
+def webhook_payload(fmt, text, chat_id=None):
+    """Alert presets. fmt: slack|discord|telegram|ntfy|generic.
+    Returns (body_dict_or_None, extra_headers). ntfy takes plain text,
+    signalled by body None and the text in the Title header path."""
+    msg = "Model watch: " + text
+    fmt = (fmt or "generic").lower()
+    if fmt == "discord":
+        return {"content": msg[:2000]}, {}
+    if fmt == "telegram":
+        return {"chat_id": chat_id or "", "text": msg}, {}
+    if fmt == "ntfy":
+        return None, {"Title": "Model watch", "X-Message": msg}
+    return {"text": msg}, {}  # slack + generic
+
+
 def make_note(cfg, transport=None):
-    """Optional webhook: POST {"text": ...} to the URL in the env var named
-    by cfg['webhook_url_env']. Unset = silent. Failures never fail a run."""
+    """Optional webhook to URL in env var cfg['webhook_url_env'].
+    cfg['webhook_format']: slack (default), discord, telegram
+    (chat id from env cfg['telegram_chat_id_env']), ntfy, generic.
+    Unset URL = silent. Failures never fail a run."""
     url = os.environ.get(cfg.get("webhook_url_env") or "", "")
     if not url:
         return None
+    fmt = cfg.get("webhook_format") or "slack"
+    chat_id = os.environ.get(cfg.get("telegram_chat_id_env") or "", "")
 
     def note(text):
         try:
-            st, _, _ = http_json("POST", url, {"text": "Model watch: " + text},
-                                 timeout=15, transport=transport)
+            body, headers = webhook_payload(fmt, text, chat_id)
+            if body is None:  # ntfy plain-text POST
+                if transport is not None:
+                    st, _, _ = transport("POST", url, {"text": text}, headers)
+                else:
+                    req = urllib.request.Request(
+                        url, data=("Model watch: " + text).encode(),
+                        method="POST", headers=headers)
+                    with urllib.request.urlopen(req, timeout=15) as r:
+                        st = r.status
+            else:
+                st, _, _ = http_json("POST", url, body, headers,
+                                     timeout=15, transport=transport)
             return f"webhook:{st}"
         except Exception as e:  # noqa: BLE001
             return "webhook:error:" + type(e).__name__

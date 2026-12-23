@@ -1,0 +1,20 @@
+# Daily modelwatch run. Copy to .github/workflows/modelwatch.yml in your repo.
+# State persists via Actions cache; queue JSON is committed back optionally.
+name: modelwatch
+on:
+  schedule: [{cron: "40 10 * * *"}]
+  workflow_dispatch:
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/cache@v4
+        with: {path: .modelwatch, key: modelwatch-state, restore-keys: modelwatch-}
+      - run: pipx install git+https://github.com/rmpmrepo1278/openrouter-modelwatch
+      - run: modelwatch --config examples/json.yaml --apply
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MODELWATCH_WEBHOOK_URL: ${{ secrets.MODELWATCH_WEBHOOK_URL }}
