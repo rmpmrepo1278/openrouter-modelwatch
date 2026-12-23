@@ -1,8 +1,8 @@
 # openrouter-modelwatch
 
-**Proposed GitHub repo:** `openrouter-modelwatch`
-**Description:** Daily watch for new free & stealth OpenRouter models — zero-price verified, smoke-tested, and appended to your LLM router's fallback queue (OmniRoute, LiteLLM, or plain JSON).
-**Topics:** `openrouter` `llm` `llm-router` `free-models` `model-discovery` `litellm` `fallback` `automation` `python`
+[![CI](https://github.com/rmpmrepo1278/openrouter-modelwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/rmpmrepo1278/openrouter-modelwatch/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+
+Daily watch for new free and stealth OpenRouter models: zero-price verified, smoke-tested, appended to your LLM router fallback queue (OmniRoute, LiteLLM, or plain JSON). Dry-run by default.
 
 New free models appear on OpenRouter all the time — `:free` variants and
 unannounced "stealth"/cloaked models (`openrouter/<codename>`). They make
@@ -45,7 +45,8 @@ notified until you pass `--apply`.
 ## Quickstart
 
 ```bash
-pip install .            # stdlib-only core; add [yaml] for YAML config
+pipx install git+https://github.com/rmpmrepo1278/openrouter-modelwatch  # until PyPI publish
+# or from a clone: pip install .   # stdlib-only core; add [yaml] for YAML config
 cp config.example.yaml modelwatch.yaml   # edit targets/adapter
 modelwatch --config modelwatch.yaml            # dry-run report (JSON)
 modelwatch --config modelwatch.yaml --apply    # do it
@@ -66,6 +67,24 @@ Schedule it daily, e.g. cron:
 ```cron
 40 10 * * *  cd /path/to/modelwatch && modelwatch --config modelwatch.yaml --apply >> modelwatch.log 2>&1
 ```
+
+Sample dry-run report (trimmed):
+
+```json
+{"date": "2026-12-23", "dry": true,
+ "found": [{"id": "vendor/model:free", "stealth": false, "strong": false, "context": 131072}],
+ "added": [], "removed": [], "needs_ok": [],
+ "reliability": {"vendor/kept:free": {"checks": 12, "pass_rate": 0.917, "median_s": 4.2, "score": 90}}}
+```
+
+Alerts: set `webhook_format: slack|discord|telegram|ntfy|generic` in config.
+Telegram chat id comes from `MODELWATCH_TELEGRAM_CHAT_ID`. See
+[`examples/github-action.yml`](examples/github-action.yml) for a daily
+GitHub Actions run with state kept in the Actions cache.
+
+Reliability: every smoke check is kept in state (last 30). The report
+scores each watched model 0-100 from pass rate and median latency, so a
+flaky free leg is visible before it hits 3 fail days and gets removed.
 
 ## Adapters
 

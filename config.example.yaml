@@ -35,6 +35,7 @@ state_dir: .modelwatch      # watched.json, ledger.jsonl, last_run.json, backups
 # Optional notifications: POST {"text": ...} to the URL in this env var.
 # Unset env var = silent.
 webhook_url_env: MODELWATCH_WEBHOOK_URL
+webhook_format: slack  # slack|discord|telegram|ntfy|generic
 
 # --- json adapter ---
 # json_path: .modelwatch/router.json

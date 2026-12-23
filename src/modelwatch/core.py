@@ -49,6 +49,8 @@ DEFAULTS = {
     "state_dir": ".modelwatch",    # watched.json, ledger.jsonl, last_run.json
     "adapter": "json",
     "webhook_url_env": "MODELWATCH_WEBHOOK_URL",  # optional notifications; unset = silent
+    "webhook_format": "slack",  # slack|discord|telegram|ntfy|generic
+    "telegram_chat_id_env": "MODELWATCH_TELEGRAM_CHAT_ID",
 }
 
 SMOKE = [
@@ -278,6 +280,29 @@ def smoke(router_model: str, send, cfg: dict) -> dict:
     return v
 
 
+def reliability(w: dict) -> dict:
+    """Score a watched model from its smoke history.
+    history: [{date, pass, median_s}] capped at 30 in state.
+    score 0-100: pass rate weighted 70, latency 30 (30s median = 0)."""
+    hist = (w or {}).get("history") or []
+    if not hist:
+        return {"checks": 0, "pass_rate": None, "median_s": None, "score": None}
+    passes = sum(1 for h in hist if h.get("pass"))
+    rate = passes / len(hist)
+    lats = [h["median_s"] for h in hist if h.get("median_s") is not None]
+    med = round(statistics.median(lats), 2) if lats else None
+    lat_score = max(0.0, 1 - (med or 30) / 30) if med is not None else 0.0
+    return {"checks": len(hist), "pass_rate": round(rate, 3),
+            "median_s": med, "score": round(100 * (0.7 * rate + 0.3 * lat_score))}
+
+
+def _record(w: dict, today: str, v: dict):
+    hist = w.setdefault("history", [])
+    hist.append({"date": today, "pass": bool(v.get("pass")),
+                 "median_s": v.get("median_s")})
+    del hist[:-30]
+
+
 # ---------------------------------------------------------------- state
 def load_state(cfg):
     p = os.path.join(sdir(cfg), "watched.json")
@@ -374,6 +399,7 @@ def run(cfg: dict, io: dict, dry: bool = True, today: str | None = None) -> dict
             why = "no longer free"
         else:
             v = smoke(router_id(cfg, mid), io["send"], cfg)
+            _record(w, today, v)
             if v["pass"]:
                 w["fail_days"], w["last_ok"] = 0, today
                 report["kept"].append({"model": mid, "smoke": v})
@@ -459,9 +485,12 @@ def run(cfg: dict, io: dict, dry: bool = True, today: str | None = None) -> dict
                 added_to.append(t)
         if added_to:
             watched[mid] = {"added": today, "targets": added_to, "fail_days": 0,
-                            "last_ok": today, "stealth": c["stealth"], "strong": c["strong"]}
+                            "last_ok": today, "stealth": c["stealth"], "strong": c["strong"],
+                            "history": [{"date": today, "pass": True,
+                                         "median_s": v.get("median_s")}]}
             rejected.pop(mid, None)
     report["after"] = {n: queue_models(queues.get(n) or {}) for n in targets_of(cfg)}
+    report["reliability"] = {mid: reliability(w) for mid, w in watched.items()}
     if not dry:
         save_state(cfg, st)
     return report

@@ -410,3 +410,21 @@ class Adapters(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAlertsReliability(unittest.TestCase):
+    def test_webhook_presets(self):
+        from modelwatch.adapters.base import webhook_payload
+        self.assertEqual(webhook_payload("discord", "hi")[0], {"content": "Model watch: hi"})
+        self.assertEqual(webhook_payload("telegram", "hi", "42")[0]["chat_id"], "42")
+        self.assertIsNone(webhook_payload("ntfy", "hi")[0])
+        self.assertEqual(webhook_payload("slack", "hi")[0], {"text": "Model watch: hi"})
+
+    def test_reliability_score(self):
+        from modelwatch import core
+        w = {"history": [{"pass": True, "median_s": 3.0}] * 9 + [{"pass": False, "median_s": None}]}
+        r = core.reliability(w)
+        self.assertEqual(r["checks"], 10)
+        self.assertEqual(r["pass_rate"], 0.9)
+        self.assertGreater(r["score"], 85)
+        self.assertIsNone(core.reliability({})["score"])
